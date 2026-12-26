@@ -14,7 +14,7 @@ A small, self-contained vine-swinging arcade adventure. Hold to catch a vine, re
 
 Play Mosslight directly in your browser without installing anything.
 
-**[🌐 Play Mosslight on Vercel](https://YOUR-VERCEL-PROJECT.vercel.app)**
+**[🌐 Play Mosslight on Vercel](https://mosslight-eosin.vercel.app/)**
 
 > Replace `YOUR-VERCEL-PROJECT` with your actual Vercel project name after deployment.
 

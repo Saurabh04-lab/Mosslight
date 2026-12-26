@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mosslight — A Glowing Grove Adventure</title>
+  <meta name="description" content="Mosslight is a vine-swinging arcade game. Hold to catch a vine, release to fly, gather lost fireflies, and wake the moon gate across 1,200 glowing groves." />
+  <meta name="theme-color" content="#06131c" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23061a22'/%3E%3Ccircle cx='32' cy='35' r='17' fill='%237cf5c4'/%3E%3Ccircle cx='25' cy='33' r='3' fill='%23082a2b'/%3E%3Ccircle cx='39' cy='33' r='3' fill='%23082a2b'/%3E%3Cpath d='M32 18c-1-7-8-9-11-8 1 5 4 9 11 9zm0 0c1-7 8-9 11-8-1 5-4 9-11 9z' fill='%23d4f784'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Shared icon symbols -->
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.6" height="6.6" rx="1.6"/><rect x="13.9" y="3.5" width="6.6" height="6.6" rx="1.6"/><rect x="3.5" y="13.9" width="6.6" height="6.6" rx="1.6"/><rect x="13.9" y="13.9" width="6.6" height="6.6" rx="1.6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z"/><path d="M15.4 9a4.3 4.3 0 0 1 0 6"/><path d="M18 6.4a7.8 7.8 0 0 1 0 11.2"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z"/><path d="m16 9.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.4" height="14" rx="1.2" style="fill:currentColor;stroke:none"/><rect x="13.6" y="5" width="3.4" height="14" rx="1.2" style="fill:currentColor;stroke:none"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13"/><path d="m13 6.5 6 5.5-6 5.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4.5v4.3h4.3"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8c.7 5.2 3.9 8.4 9.2 9.2-5.3.8-8.5 4-9.2 9.2-.7-5.2-3.9-8.4-9.2-9.2 5.3-.8 8.5-4 9.2-9.2Z"/></symbol>
+    <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M4 15c3.2-6 6.2-8.8 8.6-8.8 2.1 0 2.4 2.1 1.3 4.5"/><path d="M13.8 11.3c2.5-.9 4.4-.5 4.7 1.1.4 2.5-2.4 4.5-6.2 5.4"/><path d="M4 19.5h16"/></symbol>
+  </svg>
+
+  <div id="app" data-view="menu">
+    <canvas id="stage" aria-label="Mosslight play area"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- ===== HUD ===== -->
+    <header class="hud" id="hud" aria-label="Game status">
+      <div class="hud-group hud-left">
+        <button class="icon-btn" id="btn-hud-map" type="button" aria-label="Open grove map" title="Grove map">
+          <svg class="icon"><use href="#i-map"></use></svg>
+        </button>
+        <div class="hud-pill level-pill">
+          <span class="level-num" id="hud-num">01</span>
+          <span class="level-text">
+            <em id="hud-chapter">Dewdrop Hollow</em>
+            <strong id="hud-level-name">First Light</strong>
+          </span>
+        </div>
+      </div>
+
+      <div class="hud-pill hud-score" id="hud-score-box" aria-label="Score">
+        <span class="hud-label">Score</span>
+        <strong id="hud-score">0</strong>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill fly-pill" aria-label="Fireflies collected">
+          <span class="fly-glyph" aria-hidden="true">✦</span>
+          <strong id="hud-flies">0/8</strong>
+        </div>
+        <div class="hud-pill hearts" id="hud-hearts" aria-label="3 hearts"></div>
+        <button class="icon-btn sound-hud" id="btn-hud-sound" type="button" data-muted="false" aria-label="Mute sound" title="Sound (M)">
+          <svg class="icon icon-on"><use href="#i-sound"></use></svg>
+          <svg class="icon icon-off"><use href="#i-mute"></use></svg>
+        </button>
+        <button class="icon-btn" id="btn-hud-pause" type="button" aria-label="Pause game" title="Pause (Esc)">
+          <svg class="icon"><use href="#i-pause"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="banner" id="banner" role="status" aria-live="polite"></div>
+    <div class="hint" id="hint" role="status" aria-live="polite">
+      <span class="desk-only"><kbd>Hold</kbd> or <kbd>Space</kbd> to grab a vine · release to fly</span>
+      <span class="touch-only">Press and hold anywhere to grab a vine · let go to fly</span>
+    </div>
+
+    <!-- ===== TITLE ===== -->
+    <section class="screen screen-menu" id="screen-menu" aria-labelledby="game-title">
+      <button class="icon-btn menu-sound" id="btn-menu-sound" type="button" data-muted="false" aria-label="Mute sound" title="Sound (M)">
+        <svg class="icon icon-on"><use href="#i-sound"></use></svg>
+        <svg class="icon icon-off"><use href="#i-mute"></use></svg>
+      </button>
+
+      <div class="menu-layout">
+        <div class="menu-panel">
+          <p class="eyebrow">A glowing grove adventure</p>
+          <h1 class="logo" id="game-title" aria-label="Mosslight"><span>Moss</span><em>light</em></h1>
+          <p class="tagline">Swing through the sleeping grove, gather lost fireflies, and wake the moon gate.</p>
+
+          <div class="how-strip" aria-label="How to play">
+            <div class="how-step"><span class="how-num">1</span><strong>Hold</strong><span>catch a vine</span></div>
+            <div class="how-step"><span class="how-num">2</span><strong>Release</strong><span>soar and fly</span></div>
+            <div class="how-step"><span class="how-num">3</span><strong>Gather</strong><span>wake the gate</span></div>
+          </div>
+
+          <div class="menu-actions">
+            <button class="btn btn-primary btn-continue" id="btn-continue" type="button">
+              <span class="btn-copy"><strong id="btn-continue-main">Begin the journey</strong><small id="btn-continue-sub">Grove 01 · First Light</small></span>
+              <svg class="icon"><use href="#i-arrow"></use></svg>
+            </button>
+            <div class="menu-sub-actions">
+              <button class="btn btn-ghost" id="btn-open-map" type="button">
+                <svg class="icon"><use href="#i-map"></use></svg> Grove map
+              </button>
+              <button class="btn btn-quiet" id="btn-open-how" type="button">How to play</button>
+            </div>
+          </div>
+
+          <div class="menu-stats">
+            <div><span class="stat-label">Groves aglow</span><strong id="stat-cleared">0 / 1,200</strong></div>
+            <div><span class="stat-label">Stars</span><strong id="stat-stars">0 / 3,600</strong></div>
+            <div><span class="stat-label">Best glow</span><strong id="stat-score">0</strong></div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Adventure progress" aria-valuemin="0" aria-valuemax="1200" aria-valuenow="0" id="menu-progress-wrap"><i id="menu-progress"></i></div>
+        </div>
+
+        <div class="menu-side" aria-hidden="true">
+          <span class="menu-side-rule"></span>
+          <span>1,200 groves · 40 chapters<br />one little hero</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== GROVE MAP ===== -->
+    <section class="screen screen-map" id="screen-map" aria-labelledby="map-title" hidden>
+      <div class="map-sheet">
+        <header class="map-head">
+          <div>
+            <p class="eyebrow">Choose your next leap</p>
+            <h2 id="map-title">The Grove Map</h2>
+            <p class="map-summary" id="map-summary">0 of 1,200 groves aglow</p>
+          </div>
+          <button class="icon-btn" id="btn-map-close" type="button" aria-label="Close map and return to title" title="Back to title">
+            <svg class="icon"><use href="#i-close"></use></svg>
+          </button>
+        </header>
+        <div class="map-nav" aria-label="Chapter navigation">
+          <button class="icon-btn map-step map-prev" id="btn-map-prev" type="button" aria-label="Previous chapter" title="Previous chapter">
+            <svg class="icon"><use href="#i-arrow"></use></svg>
+          </button>
+          <label class="map-picker">
+            <span>Chapter</span>
+            <select id="map-chapter" aria-label="Choose a chapter"></select>
+          </label>
+          <button class="icon-btn map-step" id="btn-map-next" type="button" aria-label="Next chapter" title="Next chapter">
+            <svg class="icon"><use href="#i-arrow"></use></svg>
+          </button>
+          <button class="btn btn-ghost map-current" id="btn-map-current" type="button">My place</button>
+        </div>
+        <div class="chapters" id="chapters"></div>
+      </div>
+    </section>
+
+    <!-- ===== PAUSE ===== -->
+    <div class="overlay" id="overlay-pause" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="modal modal-small">
+        <p class="eyebrow center">A quiet breath</p>
+        <h2 id="pause-title">Paused</h2>
+        <p class="modal-note" id="pause-note">Grove 01 · First Light</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-full" id="btn-resume" type="button">Keep swinging <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          <div class="modal-row">
+            <button class="btn btn-ghost" id="btn-pause-restart" type="button"><svg class="icon"><use href="#i-replay"></use></svg> Restart</button>
+            <button class="btn btn-ghost" id="btn-pause-map" type="button"><svg class="icon"><use href="#i-map"></use></svg> Grove map</button>
+          </div>
+          <div class="modal-row">
+            <button class="btn btn-quiet" id="btn-pause-how" type="button">How to play</button>
+            <button class="btn btn-quiet js-sound" id="btn-pause-sound" type="button" data-muted="false">Sound: on</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== WIN ===== -->
+    <div class="overlay" id="overlay-win" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
+      <div class="modal">
+        <p class="eyebrow center" id="win-eyebrow">Grove complete</p>
+        <div class="win-stars" id="win-stars" aria-hidden="true"></div>
+        <h2 id="win-title">The grove wakes.</h2>
+        <p class="modal-note" id="win-note"></p>
+        <div class="win-breakdown" id="win-breakdown"></div>
+        <div class="best-badge" id="win-badge" hidden></div>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-full" id="btn-next" type="button">Next grove <svg class="icon"><use href="#i-arrow"></use></svg></button>
+          <div class="modal-row">
+            <button class="btn btn-ghost" id="btn-win-replay" type="button"><svg class="icon"><use href="#i-replay"></use></svg> Replay</button>
+            <button class="btn btn-ghost" id="btn-win-map" type="button"><svg class="icon"><use href="#i-map"></use></svg> Grove map</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LOST ===== -->
+    <div class="overlay" id="overlay-lost" role="dialog" aria-modal="true" aria-labelledby="lost-title" hidden>
+      <div class="modal modal-small">
+        <p class="eyebrow center rose">The mist grows still</p>
+        <h2 id="lost-title">The glow went out.</h2>
+        <p class="modal-note" id="lost-note">Every lantern dims now and then. The vines will wait for you.</p>
+        <div class="lost-stats" id="lost-stats"></div>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-full" id="btn-retry" type="button"><svg class="icon"><use href="#i-replay"></use></svg> Try this grove again</button>
+          <button class="btn btn-quiet btn-full" id="btn-lost-map" type="button"><svg class="icon"><use href="#i-map"></use></svg> Back to the grove map</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== HOW TO PLAY ===== -->
+    <div class="overlay" id="overlay-how" role="dialog" aria-modal="true" aria-labelledby="how-title" hidden>
+      <div class="modal how-modal">
+        <p class="eyebrow center">A tiny guide</p>
+        <h2 id="how-title">How to play</h2>
+        <ul class="how-list">
+          <li><span class="how-icon"><svg class="icon"><use href="#i-swipe"></use></svg></span><div><strong>Hold to catch a vine.</strong><span>Press and hold anywhere on the grove, or hold <kbd>Space</kbd>. Pip grabs the nearest vine and swings.</span></div></li>
+          <li><span class="how-icon"><svg class="icon"><use href="#i-arrow"></use></svg></span><div><strong>Let go to fly.</strong><span>Release at the top of a forward swing to leap toward the next vine. Hold early: a vine catches you as soon as it is in reach.</span></div></li>
+          <li><span class="how-icon gold"><svg class="icon"><use href="#i-spark"></use></svg></span><div><strong>Gather fireflies.</strong><span>Each firefly adds glow. Chain them for a higher multiplier up to ×5. Thorn pods cost one heart and reset your chain.</span></div></li>
+          <li><span class="how-icon rose"><svg class="icon"><use href="#i-home"></use></svg></span><div><strong>Wake the moon gate.</strong><span>Reach the gate at the end of the grove. Keep all three hearts and collect every firefly for three stars.</span></div></li>
+        </ul>
+        <div class="keys-row" aria-label="Controls">
+          <span><kbd>Space</kbd> grab / release</span><span><kbd>Esc</kbd> pause</span><span><kbd>R</kbd> restart</span><span><kbd>M</kbd> sound</span>
+        </div>
+        <button class="btn btn-primary btn-full" id="btn-how-close" type="button">Got it</button>
+      </div>
+    </div>
+
+    <noscript><div class="noscript">Mosslight needs JavaScript. Please turn it on in your browser.</div></noscript>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
